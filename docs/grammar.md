@@ -75,7 +75,8 @@ The unit only covers the operand right before it:
 | `2 ** 3 km` | `2 ** (3 km)` | type error |
 
 **`%` is percent, not remainder.** It is postfix only, so `7 % 3` is a parse error. The
-remainder operator is `mod`: `7 mod 3` = `1`.
+remainder operator is `mod`: `7 mod 3` = `1`. A non-zero result takes the sign of the divisor,
+so `-1 mod 6` = `5` and `7 mod -3` = `-2`.
 
 **Any `NNNN-N-N` is a date.** The lexer reads four digits, `-`, one or two digits, `-`, one or
 two digits as a date literal, so `1000-2-3` is the date `1000-02-03`, not `995`, and
