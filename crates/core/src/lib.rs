@@ -1063,8 +1063,55 @@ mod tests {
 
     #[test]
     fn test_modulo_negative() {
-        // -7 mod 3 in Rust is -1 (truncated division)
-        assert_eq!(eval("-7 mod 3"), Value::Integer(-1));
+        assert_eq!(eval("-1 mod 6"), Value::Integer(5));
+        assert_eq!(eval("-7 mod 3"), Value::Integer(2));
+    }
+
+    #[test]
+    fn test_modulo_takes_sign_of_divisor() {
+        let cases: &[(&str, &str)] = &[
+            ("7 mod 3", "1"),
+            ("-7 mod 3", "2"),
+            ("7 mod -3", "-2"),
+            ("-7 mod -3", "-1"),
+            ("-1 mod 6", "5"),
+            ("1 mod -6", "-5"),
+            ("6 mod 6", "0"),
+            ("-6 mod 6", "0"),
+            ("6 mod -6", "0"),
+            ("0 mod 6", "0"),
+            ("0 mod -6", "0"),
+            ("-13 mod 6", "5"),
+            ("(0 - 1) mod 6", "5"),
+            ("x = -1; x mod 6", "5"),
+            ("5.5 mod 2", "1.5"),
+            ("-5.5 mod 2", "0.5"),
+            ("5.5 mod -2", "-0.5"),
+            ("-5.5 mod -2", "-1.5"),
+            ("-1 mod 2.5", "1.5"),
+            ("-4.0 mod 2", "0"),
+            ("sqrt(4) mod 3", "2"),
+            ("-sqrt(4) mod 3", "1"),
+            ("sqrt(4) mod -3", "-1"),
+            ("-sqrt(4) mod -3", "-2"),
+            ("-sqrt(9) mod 3", "0"),
+            ("-170141183460469231731687303715884105727 mod 170141183460469231731687303715884105727", "0"),
+            ("-1 mod 170141183460469231731687303715884105727", "170141183460469231731687303715884105726"),
+            ("1 mod -170141183460469231731687303715884105727", "-170141183460469231731687303715884105726"),
+            ("-1 mod 0", "division by zero"),
+        ];
+        for (input, expected) in cases {
+            let mut engine = Engine::new();
+            let mut got = String::new();
+            for line in input.split("; ") {
+                got = match engine.evaluate(line) {
+                    Ok(v) => v.to_string(),
+                    Err(EvalError::DivisionByZero) => "division by zero".to_owned(),
+                    Err(e) => format!("error: {e}"),
+                };
+            }
+            assert_eq!(&got, expected, "input: {input}");
+        }
     }
 
     #[test]

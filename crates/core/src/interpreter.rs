@@ -516,9 +516,38 @@ fn rem_values(l: Value, r: Value) -> Result<Value, EvalError> {
     }
     let (l, r) = promote(l, r)?;
     match (l, r) {
-        (Value::Integer(a), Value::Integer(b)) => Ok(Value::Integer(a.wrapping_rem(b))),
-        (Value::Decimal(a), Value::Decimal(b)) => Ok(Value::Decimal(checked(a.checked_rem(b))?)),
-        (Value::Float(a), Value::Float(b)) => Ok(Value::Float(a % b)),
+        // Floored modulo: a non-zero result takes the sign of the divisor, so the
+        // truncated remainder is shifted by `b` when the signs differ. `rem + b`
+        // cannot overflow, because `|rem| < |b|` and the signs are opposite. A zero
+        // result is returned unsigned, so `-4.0 mod 2` is `0`, not `-0`.
+        (Value::Integer(a), Value::Integer(b)) => {
+            let rem = a.wrapping_rem(b);
+            Ok(Value::Integer(if rem != 0 && (rem < 0) != (b < 0) {
+                rem + b
+            } else {
+                rem
+            }))
+        }
+        (Value::Decimal(a), Value::Decimal(b)) => {
+            let rem = checked(a.checked_rem(b))?;
+            Ok(Value::Decimal(if rem.is_zero() {
+                Decimal::ZERO
+            } else if rem.is_sign_negative() != b.is_sign_negative() {
+                checked(rem.checked_add(b))?
+            } else {
+                rem
+            }))
+        }
+        (Value::Float(a), Value::Float(b)) => {
+            let rem = a % b;
+            Ok(Value::Float(if rem == 0.0 {
+                0.0
+            } else if (rem < 0.0) != (b < 0.0) {
+                rem + b
+            } else {
+                rem
+            }))
+        }
         (l, r) => Err(EvalError::TypeError(format!("cannot mod {l} by {r}"))),
     }
 }

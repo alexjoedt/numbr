@@ -12,6 +12,11 @@ section and the compare links at the bottom are updated.
 
 ## [Unreleased]
 
+### Fixed
+
+- `mod` with a negative operand returns the mathematical modulo: a non-zero result takes
+  the sign of the divisor, so `-1 mod 6` is `5` instead of `-1` and `7 mod -3` is `-2`.
+
 ## [0.2.0] - 2026-10-09
 
 ### Changed
